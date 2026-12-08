@@ -1185,7 +1185,10 @@ async function runQualityAction() {
             title: draft.title,
             freeSection: draft.freeSection,
             paidSection: draft.paidSection,
-            salesDescription: draft.salesDescription
+            salesDescription: draft.salesDescription,
+            // 下書きを書くときに渡した材料。品質管理AIが、下書きが事実どおりかを照らし合わせる。
+            sourceNotes: draft.sourceNotes ?? "",
+            interviewNotes: draft.interviewNotes ?? ""
         })
     });
     if (!response.ok) throw new Error(await response.text());
@@ -3815,6 +3818,9 @@ document.getElementById("writer-quality-check").addEventListener("click", async 
         status.textContent = "記事の必須項目を入力してから品質を確認してください。";
         return;
     }
+    // 下書きを書くときに渡した材料（空でもよい）。品質管理AIが、下書きが事実どおりかを照らし合わせる。
+    payload.sourceNotes = document.getElementById("writer-source-notes").value.trim();
+    payload.interviewNotes = buildInterviewNotes();
     button.disabled = true;
     button.textContent = "品質管理AIが確認中...";
     status.textContent = "差別化・購入価値・信頼性を確認しています。";

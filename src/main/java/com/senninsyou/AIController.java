@@ -575,11 +575,18 @@ public class AIController {
         String freeSection = cleanWriterInput(request.freeSection(), "無料部分", 12000, true);
         String paidSection = cleanWriterInput(request.paidSection(), "有料部分", 20000, true);
         String salesDescription = cleanWriterInput(request.salesDescription(), "販売説明", 6000, true);
+        // 下書きを書くときに渡した材料。下書きが事実どおりかを照らし合わせるために渡す（なくても採点はする）。
+        String sourceNotes = cleanWriterInput(request.sourceNotes(), "伝えたい内容", 4000, false);
+        String interviewNotes = cleanWriterInput(request.interviewNotes(), "取材メモ", 6000, false);
         if (price.isBlank()) price = "未定";
 
         long activityId = activityRepository.start("品質管理AI", "公開前の品質を採点する");
-        AIService.WriterAiResponse response = aiService.askWriter(aiService.buildWriterQualityPrompt(
-                theme, audience, price, title, freeSection, paidSection, salesDescription));
+        // 書き方の決まり（note記事と共通）も、守られているかの確認に足す。読めなくても採点は止めない。
+        AIService.WriterAiResponse response = aiService.askWriter(AIService.withWritingRules(
+                aiService.buildWriterQualityPrompt(
+                        theme, audience, price, title, freeSection, paidSection, salesDescription,
+                        sourceNotes, interviewNotes, authorFactRepository.buildKnownFactsText()),
+                writingRuleRepository.activeRulesTextOrEmpty("note記事")));
         if (response.errorCode() != null) {
             activityRepository.finish(activityId, "失敗", response.errorCode());
             return writerError(response.errorCode());
@@ -664,5 +671,6 @@ public class AIController {
             String snsPost, String reviewNotes) {}
     public record WriterQualityRequest(
             String theme, String audience, String price,
-            String title, String freeSection, String paidSection, String salesDescription) {}
+            String title, String freeSection, String paidSection, String salesDescription,
+            String sourceNotes, String interviewNotes) {}
 }
